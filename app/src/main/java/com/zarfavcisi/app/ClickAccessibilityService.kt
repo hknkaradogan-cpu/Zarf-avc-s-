@@ -175,8 +175,7 @@ class ClickAccessibilityService : AccessibilityService() {
         val n = points.size
         statusText?.text = when {
             pickOverlay != null -> "Seçim: ekrana sırayla dokun ($n nokta)"
-            running -> "Çalışıyor · $n nokta · tur ${cyclesDone + 1}" +
-                (if (settings.cycles > 0) "/${settings.cycles}" else "")
+            running -> "Çalışıyor · $n nokta · tur ${cyclesDone + 1} (sürekli)"
             n == 0 -> "Nokta yok"
             else -> "Hazır · $n nokta"
         }
@@ -313,10 +312,6 @@ class ClickAccessibilityService : AccessibilityService() {
 
         if (wasLast) {
             cyclesDone++
-            if (settings.cycles in 1..cyclesDone) {
-                handler.postDelayed({ stopClicks(quiet = true); toast("$cyclesDone tur tamamlandı.") }, settings.tapMs + 20)
-                return
-            }
             delay += settings.cyclePauseMs
             updateStatus()
         }

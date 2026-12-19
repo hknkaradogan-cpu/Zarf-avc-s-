@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Zarf Avcısı</string>
-    <string name="accessibility_description">Kullanıcının seçtiği noktaya, yalnızca kullanıcı başlattığında otomatik dokunma yapar.</string>
+    <string name="accessibility_description">Kullanıcının seçtiği noktalara sırayla, yalnızca kullanıcı başlattığında otomatik dokunma yapar.</string>
 </resources>

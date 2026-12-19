@@ -23,6 +23,7 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
 
 tasks.withType<JavaCompile>().configureEach {
     sourceCompatibility = "17"

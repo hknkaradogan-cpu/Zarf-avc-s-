@@ -23,3 +23,6 @@ Panel: **↶ SON** son noktayı siler, **✕ TÜMÜ** hepsini siler. Panel bir n
 ## Sınırlamalar
 - Ekran açık olmalıdır; ekran kilitliyken çalışma garanti edilmez.
 - Otomasyonu yalnızca izin verilen uygulamalarda ve kullanım koşullarına uygun kullanın.
+
+
+APK derlemesi: GitHub Actions üzerinden otomatik oluşturulur.

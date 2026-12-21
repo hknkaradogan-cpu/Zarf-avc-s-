@@ -135,7 +135,7 @@ class ClickAccessibilityService : AccessibilityService() {
                 if (!running) return
                 index = (index + 1) % points.size
                 val interval = getSharedPreferences("zarf_settings", MODE_PRIVATE)
-                    .getInt("interval", 7).toLong().coerceIn(7, 60000)
+                    .getInt("interval", 3).toLong().coerceIn(3, 60000)
                 handler.postDelayed({ clickLoop() }, interval)
             }
 

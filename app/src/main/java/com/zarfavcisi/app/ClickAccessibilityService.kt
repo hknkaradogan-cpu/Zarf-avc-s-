@@ -26,18 +26,15 @@ class ClickAccessibilityService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private val points = mutableListOf<Pair<Float, Float>>()
     private var panel: LinearLayout? = null
+    private var panelParams: WindowManager.LayoutParams? = null
     private var picker: PickView? = null
     private var running = false
     private var selecting = false
     private var index = 0
     private var status: TextView? = null
+    private var lastDispatch = 0L
 
-    override fun onServiceConnected() {
-        super.onServiceConnected()
-        wm = getSystemService(WINDOW_SERVICE) as WindowManager
-        loadPoints()
-        showPanel()
-    }
+    override fun onServiceConnected() { super.onServiceConnected(); wm = getSystemService(WINDOW_SERVICE) as WindowManager; loadPoints(); showPanel() }
     override fun onAccessibilityEvent(event: android.view.accessibility.AccessibilityEvent?) {}
     override fun onInterrupt() { stopClicks() }
     override fun onDestroy() { stopClicks(); removePicker(); removePanel(); super.onDestroy() }
@@ -52,117 +49,112 @@ class ClickAccessibilityService : AccessibilityService() {
         if (panel != null) return
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(10, 8, 10, 8)
-            background = GradientDrawable().apply { setColor(0xEE172235.toInt()); cornerRadius = 20f; setStroke(2, 0xFF22C55E.toInt()) }
+            setPadding(7, 6, 7, 6)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xF51B2B45.toInt(),0xF5091427.toInt())).apply { cornerRadius = 15f; setStroke(2,0xFF38BDF8.toInt()) }
         }
-        box.addView(TextView(this).apply { text = "ZARF AVCISI • ÇOKLU NOKTA"; setTextColor(Color.WHITE); textSize = 12f; typeface = Typeface.DEFAULT_BOLD })
-        status = TextView(this).apply { setTextColor(Color.WHITE); textSize = 11f; setPadding(0,5,0,5) }
+        val header = TextView(this).apply {
+            text = "✉  ZARF AVCISI  ⚡  ↕"
+            setTextColor(Color.WHITE); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
+            setPadding(5,5,5,7)
+            setOnTouchListener { _, e ->
+                when (e.action) {
+                    MotionEvent.ACTION_DOWN -> { dragX=e.rawX; dragY=e.rawY; startX=panelParams?.x ?: 12; startY=panelParams?.y ?: 120; true }
+                    MotionEvent.ACTION_MOVE -> { panelParams?.let { it.x=startX+(e.rawX-dragX).toInt(); it.y=startY+(e.rawY-dragY).toInt(); try { wm.updateViewLayout(box,it) } catch (_:Exception) {} }; true }
+                    else -> true
+                }
+            }
+        }
+        box.addView(header)
+        status = TextView(this).apply { setTextColor(0xFFE2E8F0.toInt()); textSize=10f; setPadding(4,1,4,5) }
         box.addView(status)
         fun add(label: String, action: () -> Unit) {
-            box.addView(Button(this).apply { text = label; textSize = 11f; setOnClickListener { action() } })
+            box.addView(Button(this).apply {
+                text=label; textSize=10f; isAllCaps=false
+                minHeight=30; minimumHeight=30; minWidth=0; minimumWidth=0
+                setPadding(4,0,4,0)
+                setOnClickListener { action() }
+            }, LinearLayout.LayoutParams(168, 34).apply { bottomMargin=3 })
         }
-        add("NOKTA EKLE / SEÇ") { beginPick() }
-        add("SEÇİMİ BİTİR") { finishPick() }
-        add("BAŞLAT") { startClicks() }
-        add("DURDUR") { stopClicks() }
-        add("NOKTALARI TEMİZLE") { stopClicks(); points.clear(); savePoints(); refresh() }
-        panel = box
-        try { wm.addView(box, params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT).apply { x=18; y=160 }) } catch (_: Exception) { panel=null }
+        add("＋  Nokta ekle / seç") { beginPick() }
+        add("✓  Seçimi bitir") { finishPick() }
+        add("⚡  Başlat") { startClicks() }
+        add("■  Durdur") { stopClicks() }
+        add("⌫  Noktaları temizle") { stopClicks(); points.clear(); savePoints(); refresh() }
+        panel=box
+        panelParams=params(WRAP_CONTENT,WRAP_CONTENT).apply { x=12; y=120 }
+        try { wm.addView(box,panelParams) } catch (_:Exception) { panel=null; panelParams=null }
         refresh()
     }
+    private var dragX=0f; private var dragY=0f; private var startX=0; private var startY=0
 
     private fun refresh() {
-        status?.text = "Noktalar: ${points.size}/10  •  " + when { running -> "ÇALIŞIYOR"; selecting -> "NOKTA SEÇİMİ"; else -> "HAZIR" }
+        status?.text = "Nokta ${points.size}/10  •  " + when { running -> "AKTİF"; selecting -> "SEÇİM"; else -> "HAZIR" }
         picker?.invalidate()
     }
     private fun beginPick() {
         if (running) stopClicks()
-        if (points.size >= 10) { Toast.makeText(this, "En fazla 10 nokta. Önce temizle.", Toast.LENGTH_SHORT).show(); return }
-        if (picker != null) return
-        selecting = true
-        val view = PickView()
-        picker = view
+        if (points.size>=10) { Toast.makeText(this,"En fazla 10 nokta. Önce temizle.",Toast.LENGTH_SHORT).show(); return }
+        if (picker!=null) return
+        selecting=true; val view=PickView(); picker=view
         try {
-            wm.addView(view, params(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT))
-            // Put the control panel above the transparent capture layer so SEÇİMİ BİTİR remains usable.
-            panel?.let { p -> wm.removeView(p); wm.addView(p, params(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT).apply { x=18; y=160 }) }
-        } catch (_: Exception) { picker=null; selecting=false }
+            wm.addView(view,params(MATCH_PARENT,MATCH_PARENT))
+            panel?.let { p -> wm.removeView(p); wm.addView(p,panelParams) }
+        } catch (_:Exception) { picker=null; selecting=false }
         refresh()
     }
     private fun finishPick() { selecting=false; removePicker(); refresh() }
-    private fun removePicker() { picker?.let { try { wm.removeView(it) } catch (_: Exception) {} }; picker=null }
+    private fun removePicker() { picker?.let { try { wm.removeView(it) } catch (_:Exception) {} }; picker=null }
 
     private inner class PickView : View(this@ClickAccessibilityService) {
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onDraw(canvas: Canvas) {
-            points.forEachIndexed { i, p ->
-                paint.color = 0xDD00C853.toInt(); paint.style=Paint.Style.FILL; canvas.drawCircle(p.first,p.second,17f,paint)
-                paint.color=Color.WHITE; paint.textSize=23f; paint.typeface=Typeface.DEFAULT_BOLD; canvas.drawText("${i+1}",p.first+21f,p.second-15f,paint)
+            points.forEachIndexed { i,p ->
+                paint.color=0xDD0EA5E9.toInt(); paint.style=Paint.Style.FILL; canvas.drawCircle(p.first,p.second,15f,paint)
+                paint.color=Color.WHITE; paint.textSize=20f; paint.typeface=Typeface.DEFAULT_BOLD; canvas.drawText("${i+1}",p.first+18f,p.second-12f,paint)
             }
-            paint.color=0xDDFFFFFF.toInt(); paint.textSize=26f; paint.typeface=Typeface.DEFAULT_BOLD
-            canvas.drawText("NOKTALARA DOKUN  ${points.size}/10",24f,55f,paint)
+            paint.color=0xEEFFFFFF.toInt(); paint.textSize=23f; paint.typeface=Typeface.DEFAULT_BOLD
+            canvas.drawText("NOKTAYA DOKUN  ${points.size}/10",20f,48f,paint)
         }
         override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (event.action == MotionEvent.ACTION_UP && points.size < 10) {
+            if(event.action==MotionEvent.ACTION_UP && points.size<10) {
                 points.add(Pair(event.rawX,event.rawY)); savePoints(); invalidate(); refresh()
                 Toast.makeText(this@ClickAccessibilityService,"Nokta ${points.size} kaydedildi",Toast.LENGTH_SHORT).show()
-                if (points.size == 10) finishPick()
+                if(points.size==10) finishPick()
             }
             return true
         }
     }
 
     private fun startClicks() {
-        if (points.isEmpty()) { Toast.makeText(this,"Önce NOKTA EKLE / SEÇ ile nokta kaydet.",Toast.LENGTH_SHORT).show(); return }
-        finishPick()
-        if (running) return
+        if(points.isEmpty()) { Toast.makeText(this,"Önce nokta seç.",Toast.LENGTH_SHORT).show(); return }
+        finishPick(); if(running) return
         running=true; index=0; refresh(); clickLoop()
-        Toast.makeText(this,"Çoklu nokta başladı.",Toast.LENGTH_SHORT).show()
+        Toast.makeText(this,"Hızlı tıklama başladı.",Toast.LENGTH_SHORT).show()
     }
     private fun clickLoop() {
-        if (!running || points.isEmpty()) return
-
-        val point = points[index % points.size]
-        val path = Path().apply { moveTo(point.first, point.second) }
-        // Keep only one gesture in flight. The next tap is scheduled after Android
-        // confirms completion, preventing a queue of overlapping gestures.
-        val gesture = GestureDescription.Builder()
-            .addStroke(GestureDescription.StrokeDescription(path, 0, 1))
-            .build()
-
-        val accepted = dispatchGesture(gesture, object : GestureResultCallback() {
+        if(!running || points.isEmpty()) return
+        val point=points[index % points.size]
+        val path=Path().apply { moveTo(point.first,point.second) }
+        val gesture=GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path,0,1)).build()
+        val accepted=dispatchGesture(gesture,object:GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
-                if (!running) return
-                index = (index + 1) % points.size
-                val interval = getSharedPreferences("zarf_settings", MODE_PRIVATE)
-                    .getInt("interval", 3).toLong().coerceIn(3, 60000)
-                handler.postDelayed({ clickLoop() }, interval)
+                if(!running) return
+                index=(index+1)%points.size
+                val interval=getSharedPreferences("zarf_settings",MODE_PRIVATE).getInt("interval",0).toLong().coerceIn(0,60000)
+                if(interval==0L) handler.post { clickLoop() } else handler.postDelayed({clickLoop()},interval)
             }
-
-            override fun onCancelled(gestureDescription: GestureDescription?) {
-                if (!running) return
-                handler.postDelayed({ clickLoop() }, 10L)
-            }
-        }, handler)
-
-        if (!accepted && running) {
-            // Android may temporarily reject a gesture; retry briefly rather than
-            // spinning in a tight loop and freezing the overlay.
-            handler.postDelayed({ clickLoop() }, 10L)
-        }
+            override fun onCancelled(gestureDescription: GestureDescription?) { if(running) handler.postDelayed({clickLoop()},2L) }
+        },handler)
+        if(!accepted && running) handler.postDelayed({clickLoop()},2L)
     }
     private fun stopClicks() { running=false; handler.removeCallbacksAndMessages(null); refresh() }
     private fun savePoints() {
-        val array=JSONArray()
-        points.forEach { array.put(JSONArray().put(it.first.toDouble()).put(it.second.toDouble())) }
-        getSharedPreferences("zarf_points",MODE_PRIVATE).edit().putString("points",array.toString()).apply()
+        val a=JSONArray(); points.forEach { a.put(JSONArray().put(it.first.toDouble()).put(it.second.toDouble())) }
+        getSharedPreferences("zarf_points",MODE_PRIVATE).edit().putString("points",a.toString()).apply()
     }
     private fun loadPoints() {
         points.clear()
-        try {
-            val array=JSONArray(getSharedPreferences("zarf_points",MODE_PRIVATE).getString("points","[]"))
-            for (i in 0 until array.length()) { val p=array.getJSONArray(i); points.add(Pair(p.getDouble(0).toFloat(),p.getDouble(1).toFloat())) }
-        } catch (_: Exception) {}
+        try { val a=JSONArray(getSharedPreferences("zarf_points",MODE_PRIVATE).getString("points","[]")); for(i in 0 until a.length()){val p=a.getJSONArray(i);points.add(Pair(p.getDouble(0).toFloat(),p.getDouble(1).toFloat()))} } catch (_:Exception) {}
     }
-    private fun removePanel() { panel?.let { try { wm.removeView(it) } catch (_: Exception) {} }; panel=null }
+    private fun removePanel() { panel?.let { try { wm.removeView(it) } catch (_:Exception) {} }; panel=null; panelParams=null }
 }

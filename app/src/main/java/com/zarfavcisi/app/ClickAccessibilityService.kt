@@ -38,7 +38,7 @@ class ClickAccessibilityService : AccessibilityService() {
     private var activePoints: List<Pair<Float, Float>> = emptyList()
     private var selectedPointCount = 3
 
-    override fun onServiceConnected() { super.onServiceConnected(); wm = getSystemService(WINDOW_SERVICE) as WindowManager; loadPoints(); showPanel() }
+    override fun onServiceConnected() { super.onServiceConnected(); wm = getSystemService(WINDOW_SERVICE) as WindowManager; selectedPointCount = getSharedPreferences("zarf_settings", MODE_PRIVATE).getInt("point_count", 3).coerceIn(1, 10); loadPoints(); showPanel() }
     override fun onAccessibilityEvent(event: android.view.accessibility.AccessibilityEvent?) {}
     override fun onInterrupt() { stopClicks() }
     override fun onDestroy() { stopClicks(); removePicker(); removePanel(); super.onDestroy() }
@@ -58,7 +58,7 @@ class ClickAccessibilityService : AccessibilityService() {
         if (panel != null) return
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(9, 8, 9, 9)
+            setPadding(11, 10, 11, 11)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(0xE91A3155.toInt(), 0xE90A1830.toInt())).apply {
                 cornerRadius = 22f; setStroke(2, 0xCC38BDF8.toInt())
@@ -95,14 +95,14 @@ class ClickAccessibilityService : AccessibilityService() {
         }
         box.addView(header)
         status = TextView(this).apply {
-            setTextColor(0xFFBAE6FD.toInt()); textSize = 12f
+            setTextColor(0xFFBAE6FD.toInt()); textSize = 13f
             typeface = Typeface.DEFAULT_BOLD; setPadding(5, 1, 5, 6)
         }
         box.addView(status)
 
         val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         speedRow.addView(TextView(this).apply {
-            text = "⚡ Hız ayarı"; textSize = 15f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+            text = "⚡  TIKLAMA HIZI"; textSize = 14f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
         }, LinearLayout.LayoutParams(0, 42, 1f))
         val speedValue = TextView(this).apply {
             textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
@@ -164,7 +164,7 @@ class ClickAccessibilityService : AccessibilityService() {
                 stateListAnimator = null
                 setOnClickListener { action() }
             }
-            box.addView(button, LinearLayout.LayoutParams(210, 46).apply { bottomMargin = 5 })
+            box.addView(button, LinearLayout.LayoutParams(244, 49).apply { bottomMargin = 6 })
         }
         add("＋  NOKTA SEÇ", 0xFF075985.toInt()) { beginPick() }
         add("✓  SEÇİMİ BİTİR", 0xFF334155.toInt()) { finishPick() }

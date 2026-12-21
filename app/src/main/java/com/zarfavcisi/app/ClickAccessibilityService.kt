@@ -14,6 +14,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
@@ -104,7 +105,7 @@ class ClickAccessibilityService : AccessibilityService() {
         add("⌫  TEMİZLE", 0xFF475569.toInt()) { stopClicks(); points.clear(); savePoints(); refresh() }
 
         panel = box
-        panelParams = params(WRAP_CONTENT, WRAP_CONTENT).apply { x = 12; y = 120 }
+        panelParams = params(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { x = 12; y = 120 }
         try { wm.addView(box, panelParams) } catch (_: Exception) { panel = null; panelParams = null }
         refresh()
     }
@@ -127,7 +128,7 @@ class ClickAccessibilityService : AccessibilityService() {
         selecting = true
         val view = PickView(); picker = view
         try {
-            wm.addView(view, params(MATCH_PARENT, MATCH_PARENT))
+            wm.addView(view, params(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
             panel?.let { p -> wm.removeView(p); wm.addView(p, panelParams) }
         } catch (_: Exception) { picker = null; selecting = false }
         refresh()

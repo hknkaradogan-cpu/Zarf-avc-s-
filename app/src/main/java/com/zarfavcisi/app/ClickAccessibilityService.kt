@@ -55,7 +55,7 @@ class ClickAccessibilityService : AccessibilityService() {
         if (panel != null) return
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(6, 5, 6, 5)
+            setPadding(8, 7, 8, 7)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 intArrayOf(0xD91B2942.toInt(), 0xD9081224.toInt())).apply {
                 cornerRadius = 18f; setStroke(2, 0xCC38BDF8.toInt())
@@ -65,15 +65,15 @@ class ClickAccessibilityService : AccessibilityService() {
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(6, 6, 6, 7)
+            setPadding(8, 8, 8, 9)
             val logo = ImageView(this@ClickAccessibilityService).apply {
                 setImageResource(com.zarfavcisi.app.R.drawable.zarf_badge)
-                layoutParams = LinearLayout.LayoutParams(34, 34).apply { rightMargin = 9 }
+                layoutParams = LinearLayout.LayoutParams(40, 40).apply { rightMargin = 10 }
             }
             addView(logo)
             addView(TextView(this@ClickAccessibilityService).apply {
                 text = "ZARF AVCISI  ⚡"
-                setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE); textSize = 16f; typeface = Typeface.DEFAULT_BOLD
             })
             setOnTouchListener { _, e ->
                 when (e.action) {
@@ -92,21 +92,21 @@ class ClickAccessibilityService : AccessibilityService() {
         }
         box.addView(header)
         status = TextView(this).apply {
-            setTextColor(0xFFBAE6FD.toInt()); textSize = 11f
+            setTextColor(0xFFBAE6FD.toInt()); textSize = 13f
             typeface = Typeface.DEFAULT_BOLD; setPadding(5, 1, 5, 6)
         }
         box.addView(status)
 
         fun add(label: String, color: Int, action: () -> Unit) {
             val button = Button(this).apply {
-                text = label; textSize = 10f; isAllCaps = false
+                text = label; textSize = 12f; isAllCaps = false
                 minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
                 setPadding(3, 0, 3, 0); setTextColor(Color.WHITE)
                 background = rounded(color)
                 stateListAnimator = null
                 setOnClickListener { action() }
             }
-            box.addView(button, LinearLayout.LayoutParams(178, 36).apply { bottomMargin = 4 })
+            box.addView(button, LinearLayout.LayoutParams(210, 42).apply { bottomMargin = 5 })
         }
         add("＋  NOKTA SEÇ", 0xFF075985.toInt()) { beginPick() }
         add("✓  SEÇİMİ BİTİR", 0xFF334155.toInt()) { finishPick() }
@@ -151,10 +151,11 @@ class ClickAccessibilityService : AccessibilityService() {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onDraw(canvas: Canvas) {
             points.forEachIndexed { i, p ->
-                paint.color = 0xDD0EA5E9.toInt(); paint.style = Paint.Style.FILL
-                canvas.drawCircle(p.first, p.second, 15f, paint)
-                paint.color = Color.WHITE; paint.textSize = 20f; paint.typeface = Typeface.DEFAULT_BOLD
-                canvas.drawText("${i + 1}", p.first + 18f, p.second - 12f, paint)
+                // Sadece numara göster: 1, 2, 3... Nokta işareti çizme.
+                paint.color = Color.WHITE; paint.textSize = 25f; paint.typeface = Typeface.DEFAULT_BOLD
+                paint.setShadowLayer(5f, 1f, 2f, Color.BLACK)
+                canvas.drawText("${i + 1}", p.first - 7f, p.second - 12f, paint)
+                paint.clearShadowLayer()
             }
             paint.color = 0xEEFFFFFF.toInt(); paint.textSize = 23f; paint.typeface = Typeface.DEFAULT_BOLD
             canvas.drawText("NOKTAYA DOKUN  ${points.size}/10", 20f, 48f, paint)

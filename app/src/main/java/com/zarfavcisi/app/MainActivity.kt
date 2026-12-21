@@ -31,8 +31,8 @@ class MainActivity : Activity() {
         root.addView(text("1. Erişilebilirlik iznini aç\n2. Oyuna dön ve yüzen panelden nokta seç\n3. Başlat düğmesine bas", 16f))
         root.addView(text("Tıklama aralığı (milisaniye)", 15f))
         val interval = EditText(this).apply {
-            setText(prefs.getInt("interval", 7).toString())
-            hint = "7"
+            setText(prefs.getInt("interval", 3).toString())
+            hint = "3"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setTextColor(0xFFFFFFFF.toInt())
             setHintTextColor(0xFF94A3B8.toInt())
@@ -44,8 +44,8 @@ class MainActivity : Activity() {
             text = "HIZI KAYDET"
             setOnClickListener {
                 val value = interval.text.toString().toLongOrNull()
-                if (value == null || value < 7 || value > 60000) {
-                    Toast.makeText(this@MainActivity, "7–60000 ms arasında bir değer gir.", Toast.LENGTH_LONG).show()
+                if (value == null || value < 3 || value > 60000) {
+                    Toast.makeText(this@MainActivity, "3–60000 ms arasında bir değer gir.", Toast.LENGTH_LONG).show()
                 } else {
                     prefs.edit().putInt("interval", value.toInt()).apply()
                     Toast.makeText(this@MainActivity, "Tıklama aralığı kaydedildi.", Toast.LENGTH_SHORT).show()

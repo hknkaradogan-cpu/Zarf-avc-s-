@@ -121,13 +121,35 @@ class ClickAccessibilityService : AccessibilityService() {
     }
     private fun clickLoop() {
         if (!running || points.isEmpty()) return
-        val point=points[index % points.size]
-        val path=Path().apply { moveTo(point.first,point.second) }
-        val gesture=GestureDescription.Builder().addStroke(GestureDescription.StrokeDescription(path,0,65)).build()
-        dispatchGesture(gesture,null,null)
-        index=(index+1)%points.size
-        val interval=getSharedPreferences("zarf_settings",MODE_PRIVATE).getInt("interval",1000).toLong().coerceIn(300,60000)
-        handler.postDelayed({ clickLoop() },interval)
+
+        val point = points[index % points.size]
+        val path = Path().apply { moveTo(point.first, point.second) }
+        // Keep only one gesture in flight. The next tap is scheduled after Android
+        // confirms completion, preventing a queue of overlapping gestures.
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0, 1))
+            .build()
+
+        val accepted = dispatchGesture(gesture, object : GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                if (!running) return
+                index = (index + 1) % points.size
+                val interval = getSharedPreferences("zarf_settings", MODE_PRIVATE)
+                    .getInt("interval", 7).toLong().coerceIn(7, 60000)
+                handler.postDelayed({ clickLoop() }, interval)
+            }
+
+            override fun onCancelled(gestureDescription: GestureDescription?) {
+                if (!running) return
+                handler.postDelayed({ clickLoop() }, 10L)
+            }
+        }, handler)
+
+        if (!accepted && running) {
+            // Android may temporarily reject a gesture; retry briefly rather than
+            // spinning in a tight loop and freezing the overlay.
+            handler.postDelayed({ clickLoop() }, 10L)
+        }
     }
     private fun stopClicks() { running=false; handler.removeCallbacksAndMessages(null); refresh() }
     private fun savePoints() {

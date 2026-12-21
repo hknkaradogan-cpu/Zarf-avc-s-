@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.SeekBar
 import android.widget.Toast
 import org.json.JSONArray
 
@@ -34,6 +35,8 @@ class ClickAccessibilityService : AccessibilityService() {
     private var selecting = false
     private var index = 0
     private var status: TextView? = null
+    private var activePoints: List<Pair<Float, Float>> = emptyList()
+    private var selectedPointCount = 3
 
     override fun onServiceConnected() { super.onServiceConnected(); wm = getSystemService(WINDOW_SERVICE) as WindowManager; loadPoints(); showPanel() }
     override fun onAccessibilityEvent(event: android.view.accessibility.AccessibilityEvent?) {}
@@ -55,10 +58,10 @@ class ClickAccessibilityService : AccessibilityService() {
         if (panel != null) return
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(8, 7, 8, 7)
+            setPadding(9, 8, 9, 9)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xD91B2942.toInt(), 0xD9081224.toInt())).apply {
-                cornerRadius = 18f; setStroke(2, 0xCC38BDF8.toInt())
+                intArrayOf(0xE91A3155.toInt(), 0xE90A1830.toInt())).apply {
+                cornerRadius = 22f; setStroke(2, 0xCC38BDF8.toInt())
             }
             elevation = 12f
         }
@@ -68,12 +71,12 @@ class ClickAccessibilityService : AccessibilityService() {
             setPadding(8, 8, 8, 9)
             val logo = ImageView(this@ClickAccessibilityService).apply {
                 setImageResource(com.zarfavcisi.app.R.drawable.zarf_badge)
-                layoutParams = LinearLayout.LayoutParams(40, 40).apply { rightMargin = 10 }
+                layoutParams = LinearLayout.LayoutParams(42, 42).apply { rightMargin = 10 }
             }
             addView(logo)
             addView(TextView(this@ClickAccessibilityService).apply {
-                text = "ZARF AVCISI  ⚡"
-                setTextColor(Color.WHITE); textSize = 16f; typeface = Typeface.DEFAULT_BOLD
+                text = "Zarf Avcısı"
+                setTextColor(Color.WHITE); textSize = 18f; typeface = Typeface.DEFAULT_BOLD
             })
             setOnTouchListener { _, e ->
                 when (e.action) {
@@ -92,10 +95,65 @@ class ClickAccessibilityService : AccessibilityService() {
         }
         box.addView(header)
         status = TextView(this).apply {
-            setTextColor(0xFFBAE6FD.toInt()); textSize = 13f
+            setTextColor(0xFFBAE6FD.toInt()); textSize = 12f
             typeface = Typeface.DEFAULT_BOLD; setPadding(5, 1, 5, 6)
         }
         box.addView(status)
+
+        val speedRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        speedRow.addView(TextView(this).apply {
+            text = "⚡ Hız ayarı"; textSize = 15f; setTextColor(Color.WHITE); typeface = Typeface.DEFAULT_BOLD
+        }, LinearLayout.LayoutParams(0, 42, 1f))
+        val speedValue = TextView(this).apply {
+            textSize = 15f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            background = rounded(0xFF10233D.toInt(), 0x6638BDF8)
+            setPadding(12, 5, 12, 5)
+        }
+        speedRow.addView(speedValue)
+        box.addView(speedRow)
+        val speedSeek = SeekBar(this).apply {
+            max = 1000
+            progress = getSharedPreferences("zarf_settings", MODE_PRIVATE).getInt("interval", 0).coerceIn(0, 1000)
+            progressTintList = android.content.res.ColorStateList.valueOf(0xFF16C7FF.toInt())
+            thumbTintList = android.content.res.ColorStateList.valueOf(0xFF7DE3FF.toInt())
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
+                    speedValue.text = "$value ms"
+                    if (fromUser) getSharedPreferences("zarf_settings", MODE_PRIVATE).edit().putInt("interval", value).apply()
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        speedValue.text = "${speedSeek.progress} ms"
+        box.addView(speedSeek, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 38))
+
+        box.addView(TextView(this).apply {
+            text = "Kullanılacak nokta sayısı"; textSize = 12f; setTextColor(0xFFE2E8F0.toInt())
+            setPadding(4, 4, 0, 2)
+        })
+        val countRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf(1, 3, 5, 7, 10).forEach { n ->
+            val b = Button(this).apply {
+                text = n.toString(); textSize = 13f; isAllCaps = false
+                minHeight = 0; minimumHeight = 0; minWidth = 0; minimumWidth = 0
+                setPadding(0, 0, 0, 0); setTextColor(Color.WHITE)
+                background = rounded(if (n == selectedPointCount) 0xFF087CEB.toInt() else 0x5537475D, 0x6678BDF8)
+                stateListAnimator = null
+                setOnClickListener {
+                    selectedPointCount = n
+                    getSharedPreferences("zarf_settings", MODE_PRIVATE).edit().putInt("point_count", n).apply()
+                    for (i in 0 until countRow.childCount) {
+                        val child = countRow.getChildAt(i) as Button
+                        val value = listOf(1, 3, 5, 7, 10)[i]
+                        child.background = rounded(if (value == n) 0xFF087CEB.toInt() else 0x5537475D, 0x6678BDF8)
+                    }
+                    refresh()
+                }
+            }
+            countRow.addView(b, LinearLayout.LayoutParams(0, 40, 1f).apply { rightMargin = 4 })
+        }
+        box.addView(countRow)
 
         fun add(label: String, color: Int, action: () -> Unit) {
             val button = Button(this).apply {
@@ -106,7 +164,7 @@ class ClickAccessibilityService : AccessibilityService() {
                 stateListAnimator = null
                 setOnClickListener { action() }
             }
-            box.addView(button, LinearLayout.LayoutParams(210, 42).apply { bottomMargin = 5 })
+            box.addView(button, LinearLayout.LayoutParams(210, 46).apply { bottomMargin = 5 })
         }
         add("＋  NOKTA SEÇ", 0xFF075985.toInt()) { beginPick() }
         add("✓  SEÇİMİ BİTİR", 0xFF334155.toInt()) { finishPick() }
@@ -173,20 +231,21 @@ class ClickAccessibilityService : AccessibilityService() {
     private fun startClicks() {
         if (points.isEmpty()) { Toast.makeText(this, "Önce nokta seç.", Toast.LENGTH_SHORT).show(); return }
         finishPick(); if (running) return
+        activePoints = points.take(selectedPointCount.coerceAtMost(points.size))
         running = true; index = 0; refresh(); clickLoop()
         Toast.makeText(this, "Hızlı tıklama başladı.", Toast.LENGTH_SHORT).show()
     }
 
     private fun clickLoop() {
-        if (!running || points.isEmpty()) return
-        val point = points[index % points.size]
+        if (!running || activePoints.isEmpty()) return
+        val point = activePoints[index % activePoints.size]
         val path = Path().apply { moveTo(point.first, point.second) }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 1)).build()
         val accepted = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
                 if (!running) return
-                index = (index + 1) % points.size
+                index = (index + 1) % activePoints.size
                 val interval = getSharedPreferences("zarf_settings", MODE_PRIVATE)
                     .getInt("interval", 0).toLong().coerceIn(0, 60000)
                 if (interval == 0L) handler.post { clickLoop() }
@@ -199,7 +258,7 @@ class ClickAccessibilityService : AccessibilityService() {
         if (!accepted && running) handler.postDelayed({ clickLoop() }, 2L)
     }
 
-    private fun stopClicks() { running = false; handler.removeCallbacksAndMessages(null); refresh() }
+    private fun stopClicks() { running = false; activePoints = emptyList(); handler.removeCallbacksAndMessages(null); refresh() }
 
     private fun savePoints() {
         val a = JSONArray(); points.forEach { a.put(JSONArray().put(it.first.toDouble()).put(it.second.toDouble())) }

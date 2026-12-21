@@ -18,6 +18,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONArray
@@ -56,15 +57,24 @@ class ClickAccessibilityService : AccessibilityService() {
             orientation = LinearLayout.VERTICAL
             setPadding(6, 5, 6, 5)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xF51B2942.toInt(), 0xF5081224.toInt())).apply {
-                cornerRadius = 16f; setStroke(2, 0xFF38BDF8.toInt())
+                intArrayOf(0xD91B2942.toInt(), 0xD9081224.toInt())).apply {
+                cornerRadius = 18f; setStroke(2, 0xCC38BDF8.toInt())
             }
             elevation = 12f
         }
-        val header = TextView(this).apply {
-            text = "⠿  ZARF AVCISI  ⚡"
-            setTextColor(Color.WHITE); textSize = 12f; typeface = Typeface.DEFAULT_BOLD
-            setPadding(5, 5, 5, 6)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(6, 6, 6, 7)
+            val logo = ImageView(this@ClickAccessibilityService).apply {
+                setImageResource(com.zarfavcisi.app.R.drawable.zarf_badge)
+                layoutParams = LinearLayout.LayoutParams(34, 34).apply { rightMargin = 9 }
+            }
+            addView(logo)
+            addView(TextView(this@ClickAccessibilityService).apply {
+                text = "ZARF AVCISI  ⚡"
+                setTextColor(Color.WHITE); textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+            })
             setOnTouchListener { _, e ->
                 when (e.action) {
                     MotionEvent.ACTION_DOWN -> { dragX=e.rawX; dragY=e.rawY; startX=panelParams?.x ?: 12; startY=panelParams?.y ?: 120; true }
@@ -82,7 +92,7 @@ class ClickAccessibilityService : AccessibilityService() {
         }
         box.addView(header)
         status = TextView(this).apply {
-            setTextColor(0xFFBAE6FD.toInt()); textSize = 10f
+            setTextColor(0xFFBAE6FD.toInt()); textSize = 11f
             typeface = Typeface.DEFAULT_BOLD; setPadding(5, 1, 5, 6)
         }
         box.addView(status)
@@ -96,7 +106,7 @@ class ClickAccessibilityService : AccessibilityService() {
                 stateListAnimator = null
                 setOnClickListener { action() }
             }
-            box.addView(button, LinearLayout.LayoutParams(154, 31).apply { bottomMargin = 3 })
+            box.addView(button, LinearLayout.LayoutParams(178, 36).apply { bottomMargin = 4 })
         }
         add("＋  NOKTA SEÇ", 0xFF075985.toInt()) { beginPick() }
         add("✓  SEÇİMİ BİTİR", 0xFF334155.toInt()) { finishPick() }

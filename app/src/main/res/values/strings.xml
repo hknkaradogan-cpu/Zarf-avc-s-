@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">Zarf Avcısı</string>
-    <string name="accessibility_description">Kullanıcının seçtiği noktaya, yalnızca kullanıcı başlattığında otomatik dokunma yapar.</string>
+    <string name="app_name">AKREX Ekran Tıklayıcı</string>
+    <string name="accessibility_description">Kullanıcının seçtiği ekran noktalarına, yalnızca kullanıcı başlattığında otomatik dokunma yapar.</string>
 </resources>

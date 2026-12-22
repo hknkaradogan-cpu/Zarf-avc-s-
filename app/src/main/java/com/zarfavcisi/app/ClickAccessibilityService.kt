@@ -70,12 +70,12 @@ class ClickAccessibilityService : AccessibilityService() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(8, 8, 8, 9)
             val logo = ImageView(this@ClickAccessibilityService).apply {
-                setImageResource(com.zarfavcisi.app.R.drawable.zarf_badge)
+                setImageResource(com.zarfavcisi.app.R.drawable.akrex_badge)
                 layoutParams = LinearLayout.LayoutParams(42, 42).apply { rightMargin = 10 }
             }
             addView(logo)
             addView(TextView(this@ClickAccessibilityService).apply {
-                text = "Zarf Avcısı"
+                text = "AKREX"
                 setTextColor(Color.WHITE); textSize = 18f; typeface = Typeface.DEFAULT_BOLD
             })
             setOnTouchListener { _, e ->

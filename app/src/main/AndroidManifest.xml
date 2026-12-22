@@ -1,9 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:label="Zarf Avcısı"
-        android:icon="@drawable/ic_launcher_zarf"
-        android:roundIcon="@drawable/ic_launcher_zarf"
+        android:label="AKREX Ekran Tıklayıcı"
+        android:icon="@drawable/akrex_badge"
+        android:roundIcon="@drawable/akrex_badge"
         android:theme="@style/AppTheme"
         android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">
@@ -16,7 +16,7 @@
             android:name=".ClickAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true"
-            android:label="Zarf Avcısı otomatik dokunma">
+            android:label="AKREX ekran tıklama hizmeti">
             <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
             <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
         </service>
